@@ -119,6 +119,7 @@ struct TodayRoutineRoute: Identifiable {
     let appleReminders: AppleRemindersModel
     let notifications = NotificationService()
     let appleCalendar = AppleCalendarModel()
+    var feedsCompletion: FeedsCompletionSync?
     init() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -139,6 +140,13 @@ struct TodayRoutineRoute: Identifiable {
         reloadLocalListLayout()
         open()
         configureCalendarRoutineCompletion()
+        #if DEBUG
+        if !ProcessInfo.processInfo.arguments.contains("--uitest-store") {
+            feedsCompletion = FeedsCompletionSync.makeDefault(model: self)
+        }
+        #else
+        feedsCompletion = FeedsCompletionSync.makeDefault(model: self)
+        #endif
     }
     func open() {
         do {
@@ -206,8 +214,14 @@ struct TodayRoutineRoute: Identifiable {
     }
     @discardableResult func perform(_ action: (RoutineStore) throws -> Void) -> Bool {
         guard let store else { return false }
-        do { try action(store); try reload(); refreshNotifications(); sync?.localDataDidChange(); return true }
-        catch { self.error = error.localizedDescription; try? reload(); return false }
+        let before = snapshot.records.map {
+            RecordSnapshot(routineID: $0.routineID, dayKey: $0.dayKey, status: $0.status, completedStepIDs: $0.completedStepIDs)
+        }
+        do {
+            try action(store); try reload(); refreshNotifications(); sync?.localDataDidChange()
+            feedsCompletion?.noteLocalChanges(before: before, after: snapshot, events: appleCalendar.events)
+            return true
+        } catch { self.error = error.localizedDescription; try? reload(); return false }
     }
     func openInbox() {
         do {
@@ -250,7 +264,10 @@ struct TodayRoutineRoute: Identifiable {
         do { try reload() } catch { self.error = error.localizedDescription }
         refreshInboxReminders()
         if includeFeeds { await inbox?.refresh(force: true) }
+        await feedsCompletion?.refresh()
     }
+
+    func refreshFeedsCompletion() async { await feedsCompletion?.refresh() }
     func refreshInboxReminders() {
         let now = Date()
         inbox?.reconcileReminders(ReminderPlanner.requests(snapshot: snapshot, now: now, defaults: reminderDefaults), now: now)

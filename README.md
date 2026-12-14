@@ -1,6 +1,6 @@
 # 오늘의 루틴 · iPhone
 
-SwiftUI와 SwiftData로 만든 개인 루틴 앱입니다. 데이터는 각 기기에 저장하며, 선택한 iCloud Drive 폴더로 아이폰·맥 사이 자동 동기화를 연결할 수 있습니다. 사이트 동기화는 지원하지 않습니다.
+SwiftUI와 SwiftData로 만든 개인 루틴 앱입니다. 데이터는 각 기기에 저장하며, 선택한 iCloud Drive 폴더로 아이폰·맥 사이 자동 동기화를 연결할 수 있습니다. 캘린더에 연결된 루틴의 완료 상태는 hyunho-feeds D1(`api/done`, `api/subtasks`)과 공유합니다. iCloud CSV와 사이트 문서 동기화는 지원하지 않습니다.
 
 ## 실행
 

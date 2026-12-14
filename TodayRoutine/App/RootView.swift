@@ -185,7 +185,8 @@ struct RootView: View {
         .task { await model.appleReminders.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in Task { await model.appleReminders.refresh() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.appleReminders.refresh() } } }
-        .onChange(of: scenePhase) { _, phase in model.sync?.setActive(phase == .active); if phase == .active { model.refreshNotifications() } }
+        .onChange(of: scenePhase) { _, phase in model.sync?.setActive(phase == .active); if phase == .active { model.refreshNotifications(); Task { await model.refreshFeedsCompletion() } } }
+        .task { await model.refreshFeedsCompletion() }
     }
     #if os(macOS)
     private var panelWidth: CGFloat { AuxiliaryPanelSizing.clamped(CGFloat(savedPanelWidth), maximum: maximumPanelWidth) }
