@@ -46,7 +46,9 @@ for name,files,product,ptype in [('TodayRoutine',appfiles,'TodayRoutine.app','co
    settings.update({'ONLY_ACTIVE_ARCH':'YES' if cfg == 'Debug' else 'NO','SDKROOT':'macosx','SUPPORTED_PLATFORMS':'macosx','MACOSX_DEPLOYMENT_TARGET':'14.0','CODE_SIGN_IDENTITY':'-','LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks'})
    settings.pop('TARGETED_DEVICE_FAMILY',None)
    if isapp: settings.update({'CODE_SIGN_ENTITLEMENTS':'TodayRoutine/TodayRoutineMac.entitlements','ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon'})
-  if isapp: settings.update({'INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription':'선택한 Apple 캘린더의 일정을 표시하고, 사용자가 확인한 루틴을 새 반복 일정으로 저장합니다.','INFOPLIST_KEY_NSRemindersFullAccessUsageDescription':'선택한 미리 알림 목록을 일감과 오늘 화면에 표시하고 추가·수정·완료 상태를 반영합니다.','INFOPLIST_KEY_CFBundleDisplayName':'오늘의 루틴','INFOPLIST_KEY_UILaunchScreen_Generation':'YES','INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES','INFOPLIST_KEY_UISupportedInterfaceOrientations':'UIInterfaceOrientationPortrait'})
+  if isapp:
+   settings.update({'INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription':'선택한 Apple 캘린더의 일정을 표시하고, 사용자가 확인한 루틴을 새 반복 일정으로 저장합니다.','INFOPLIST_KEY_NSRemindersFullAccessUsageDescription':'선택한 미리 알림 목록을 일감과 오늘 화면에 표시하고 추가·수정·완료 상태를 반영합니다.','INFOPLIST_KEY_CFBundleDisplayName':'오늘의 루틴','INFOPLIST_KEY_UILaunchScreen_Generation':'YES','INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES','INFOPLIST_KEY_UISupportedInterfaceOrientations':'UIInterfaceOrientationPortrait'})
+   settings['INFOPLIST_KEY_CFBundleURLTypes']=[{'CFBundleURLName':'com.hyunho.TodayRoutine','CFBundleURLSchemes':['todayroutine']}]
   else:
    settings['TEST_TARGET_NAME']=appname
    if name == 'TodayRoutineMacTests':

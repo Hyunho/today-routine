@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var reminderConnection = false
     @State private var applyAll = false
     @State private var showingSync = false
+    @State private var structuredSigningIn = false
     var body: some View {
         Group {
             if embedded {
@@ -110,7 +111,44 @@ struct SettingsView: View {
                     }
                 }
             } header: { Text("캘린더 루틴 · 반복 빈도") } footer: { Text("루틴 탭에 표시할 분류를 선택합니다. 매일 반복하는 일정은 주간에 포함됩니다. 선택은 이 기기에 저장됩니다.") }
-            Section("내 기기의 기록") { Label("이 기기에 저장", systemImage: "internaldrive"); Text("인터넷 없이 사용할 수 있습니다. 캘린더에 연결된 루틴의 완료·건너뜀·세부 단계는 hyunho-feeds 완료 API(`api/done`)와 공유합니다. iCloud CSV와 사이트 문서 동기화는 지원하지 않습니다.").font(.footnote).foregroundStyle(.secondary) }
+            Section {
+                if model.structuredAuth.isSignedIn {
+                    Label("Structured Cloud 연결됨", systemImage: "checkmark.circle")
+                    if let error = model.structuredCompletion?.lastError, !error.isEmpty {
+                        Text(error).font(.caption).foregroundStyle(.red)
+                    } else if let day = model.structuredCompletion?.lastPulledDate {
+                        Text("최근 동기화 \(day) · 작업 \(model.structuredCompletion?.lastTaskCount ?? 0)개")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("지금 동기화") {
+                        Task { await model.refreshStructuredCompletion() }
+                    }
+                    Button("Structured 로그아웃", role: .destructive) {
+                        StructuredSignInController(auth: model.structuredAuth).signOut()
+                        model.reconnectStructuredCompletion()
+                    }
+                } else {
+                    Button {
+                        structuredSigningIn = true
+                        Task {
+                            defer { structuredSigningIn = false }
+                            do {
+                                try await StructuredSignInController(auth: model.structuredAuth).signIn()
+                                model.reconnectStructuredCompletion()
+                                await model.refreshStructuredCompletion()
+                            } catch {
+                                model.error = error.localizedDescription
+                            }
+                        }
+                    } label: {
+                        if structuredSigningIn { ProgressView() } else { Text("Structured Cloud 로그인") }
+                    }
+                    .disabled(structuredSigningIn)
+                }
+            } header: { Text("Structured 완료 동기화") } footer: {
+                Text("structured.app에는 공개 REST API가 없습니다. Structured Cloud OAuth로 MCP(`https://mcp.structured.app/mcp`)에 연결한 뒤, 캘린더에 연결된 루틴 완료를 양방향으로 맞춥니다. Structured Pro의 캘린더 가져오기를 쓰면 같은 Apple 캘린더 일정이 Structured 타임라인에도 나타납니다. 완료는 Structured 쪽 로컬 오버라이드이며 외부 캘린더로 다시 쓰이지는 않습니다.")
+            }
+            Section("내 기기의 기록") { Label("이 기기에 저장", systemImage: "internaldrive"); Text("인터넷 없이 사용할 수 있습니다. 캘린더에 연결된 루틴의 완료는 Structured MCP가 기본 동기화 경로입니다. hyunho-feeds `api/done`은 보조로 유지됩니다. iCloud CSV와 사이트 문서 동기화는 지원하지 않습니다.").font(.footnote).foregroundStyle(.secondary) }
             if let sync = model.sync {
                 Section("자동 동기화") {
                     if embedded {
