@@ -119,6 +119,8 @@ struct TodayRoutineRoute: Identifiable {
     let appleReminders: AppleRemindersModel
     let notifications = NotificationService()
     let appleCalendar = AppleCalendarModel()
+    let structuredAuth = StructuredAuthStore()
+    var structuredCompletion: StructuredCompletionSync?
     var feedsCompletion: FeedsCompletionSync?
     init() {
         #if DEBUG
@@ -142,11 +144,16 @@ struct TodayRoutineRoute: Identifiable {
         configureCalendarRoutineCompletion()
         #if DEBUG
         if !ProcessInfo.processInfo.arguments.contains("--uitest-store") {
+            reconnectStructuredCompletion()
             feedsCompletion = FeedsCompletionSync.makeDefault(model: self)
         }
         #else
+        reconnectStructuredCompletion()
         feedsCompletion = FeedsCompletionSync.makeDefault(model: self)
         #endif
+    }
+    func reconnectStructuredCompletion() {
+        structuredCompletion = StructuredCompletionSync.makeDefault(model: self, auth: structuredAuth)
     }
     func open() {
         do {
@@ -219,6 +226,7 @@ struct TodayRoutineRoute: Identifiable {
         }
         do {
             try action(store); try reload(); refreshNotifications(); sync?.localDataDidChange()
+            structuredCompletion?.noteLocalChanges(before: before, after: snapshot, events: appleCalendar.events)
             feedsCompletion?.noteLocalChanges(before: before, after: snapshot, events: appleCalendar.events)
             return true
         } catch { self.error = error.localizedDescription; try? reload(); return false }
@@ -264,10 +272,15 @@ struct TodayRoutineRoute: Identifiable {
         do { try reload() } catch { self.error = error.localizedDescription }
         refreshInboxReminders()
         if includeFeeds { await inbox?.refresh(force: true) }
+        await refreshStructuredCompletion()
         await feedsCompletion?.refresh()
     }
 
-    func refreshFeedsCompletion() async { await feedsCompletion?.refresh() }
+    func refreshStructuredCompletion() async { await structuredCompletion?.refresh() }
+    func refreshFeedsCompletion() async {
+        await refreshStructuredCompletion()
+        await feedsCompletion?.refresh()
+    }
     func refreshInboxReminders() {
         let now = Date()
         inbox?.reconcileReminders(ReminderPlanner.requests(snapshot: snapshot, now: now, defaults: reminderDefaults), now: now)
