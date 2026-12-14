@@ -110,7 +110,7 @@ struct SettingsView: View {
                     }
                 }
             } header: { Text("캘린더 루틴 · 반복 빈도") } footer: { Text("루틴 탭에 표시할 분류를 선택합니다. 매일 반복하는 일정은 주간에 포함됩니다. 선택은 이 기기에 저장됩니다.") }
-            Section("내 기기의 기록") { Label("이 기기에 저장", systemImage: "internaldrive"); Text("인터넷 없이 사용할 수 있습니다. 사이트와의 동기화는 지원하지 않습니다.").font(.footnote).foregroundStyle(.secondary) }
+            Section("내 기기의 기록") { Label("이 기기에 저장", systemImage: "internaldrive"); Text("인터넷 없이 사용할 수 있습니다. 캘린더에 연결된 루틴의 완료·건너뜀·세부 단계는 hyunho-feeds 완료 API(`api/done`)와 공유합니다. iCloud CSV와 사이트 문서 동기화는 지원하지 않습니다.").font(.footnote).foregroundStyle(.secondary) }
             if let sync = model.sync {
                 Section("자동 동기화") {
                     if embedded {
